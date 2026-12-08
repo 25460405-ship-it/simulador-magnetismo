@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador: Conductor en un Campo Magnético (Fuerza de Laplace)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            lab: {
+              950: '#050a14',
+              900: '#0b1324',
+              800: '#111d36',
+              700: '#1c2e52',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Estilo de controles deslizantes tipo instrumento de laboratorio */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 0.45rem;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.28);
+    }
+    .dark input[type="range"]::-webkit-slider-runnable-track {
+      background: rgba(51, 65, 85, 0.9);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 1.15rem;
+      width: 1.15rem;
+      border-radius: 9999px;
+      background: #06b6d4;
+      border: 2px solid #ffffff;
+      margin-top: -0.35rem;
+      box-shadow: 0 2px 8px rgba(6, 182, 212, 0.55);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #22d3ee;
+    }
+    input[type="range"].accent-amber::-webkit-slider-thumb {
+      background: #f59e0b;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.55);
+    }
+    input[type="range"].accent-indigo::-webkit-slider-thumb {
+      background: #6366f1;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.55);
+    }
+    input[type="range"].accent-emerald::-webkit-slider-thumb {
+      background: #10b981;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.55);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 dark:bg-lab-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-cyan-500 selection:text-white">
+
+  <!-- Encabezado Superior -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-lab-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-cyan-500/20 shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Laboratorio Interactivo • Electromagnetismo</span>
+          </div>
+          <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+            Comportamiento de un Conductor en un Campo Magnético
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <a href="#fundamento-teorico" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition">
+          <svg class="w-4 h-4 text-cyan-600 dark:text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          Explicación Física
+        </a>
+        <!-- Botón Tema Claro / Oscuro -->
+        <button id="theme-toggle" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 border border-slate-200 dark:border-slate-700 transition" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
+          <!-- Icono Sol (visible en modo oscuro) -->
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <!-- Icono Luna (visible en modo claro) -->
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <!-- Barra de Casos Preestablecidos -->
+    <section class="bg-white dark:bg-lab-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 text-xs font-bold uppercase tracking-wider">Presets</span>
+        <span class="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">Escenarios de demostración rápida:</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="aplicarPreset('maxima')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 dark:bg-cyan-950/60 dark:hover:bg-cyan-900/70 dark:text-cyan-300 dark:border-cyan-800 transition">
+          Fuerza Máxima (θ = 90°)
+        </button>
+        <button onclick="aplicarPreset('nula')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:border-slate-700 transition">
+          Fuerza Nula (θ = 0°)
+        </button>
+        <button onclick="aplicarPreset('equilibrio')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 dark:text-emerald-300 dark:border-emerald-800 transition">
+          Levitar / Equilibrio (F<sub>m</sub> = m·g)
+        </button>
+        <button onclick="aplicarPreset('inversa')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/70 dark:text-amber-300 dark:border-amber-800 transition">
+          Corriente Inversa (I &lt; 0)
+        </button>
+      </div>
+    </section>
+
+    <!-- Grid Principal: Simulador (Izquierda/Arriba) + Controles y Resultados (Derecha/Abajo) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- COLUMNA IZQUIERDA (7 cols): Lienzo Interactivo Canvas 2D -->
+      <div class="lg:col-span-7 space-y-5">
+        <div class="bg-lab-900 rounded-2xl p-4 sm:p-5 shadow-xl border border-slate-800 text-white">
+
+          <!-- Selector de Modo de Vista -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
+            <div class="inline-flex p-1 rounded-xl bg-lab-950 border border-slate-800 w-full sm:w-auto">
+              <button id="btn-modo-a" onclick="cambiarModo('A')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-cyan-600 text-white shadow transition">
+                Modo A: Rieles y Desplazamiento
+              </button>
+              <button id="btn-modo-b" onclick="cambiarModo('B')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition">
+                Modo B: Vectorial y Mano Derecha
+              </button>
+            </div>
+
+            <!-- Leyenda de colores -->
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Corriente <b>I</b></span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> Campo <b>B</b></span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Fuerza <b>F<sub>m</sub></b></span>
+            </div>
+          </div>
+
+          <!-- Contenedor Responsivo del Canvas -->
+          <div id="canvas-container" class="relative w-full h-[390px] sm:h-[450px] rounded-xl overflow-hidden bg-lab-950 border border-slate-800/90 shadow-inner">
+            <canvas id="simCanvas" class="w-full h-full block"></canvas>
+
+            <!-- Etiqueta flotante superior izquierda -->
+            <div class="absolute top-3 left-3 flex flex-wrap gap-2 pointer-events-none">
+              <span id="hud-modo" class="px-2.5 py-1 rounded-lg bg-slate-900/85 backdrop-blur border border-slate-700/80 text-[11px] font-mono text-cyan-300">
+                MODO A: RIELES CONDUCTORES
+              </span>
+              <span id="hud-campo" class="px-2.5 py-1 rounded-lg bg-slate-900/85 backdrop-blur border border-slate-700/80 text-[11px] font-mono text-slate-200">
+                B: Entrante al plano (×)
+              </span>
+            </div>
+
+            <!-- Botón de pausa / reanudar animación -->
+            <button id="btn-pausa" onclick="togglePausa()" class="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 backdrop-blur transition flex items-center gap-1.5">
+              <span id="pausa-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="pausa-texto">Simulación Activa</span>
+            </button>
+          </div>
+
+          <!-- Pie explicativo del modo activo -->
+          <div id="modo-descripcion" class="mt-3.5 text-xs sm:text-sm text-slate-300 bg-lab-950/70 rounded-xl p-3 border border-slate-800/80 leading-relaxed">
+            <strong class="text-cyan-400">Vista de Rieles Horizontales:</strong> Una varilla conductora de masa <em>m</em> = 100 g descansa sobre dos rieles metálicos paralelos sin fricción dentro de un campo magnético uniforme. Al circular corriente, la fuerza magnética acelera la varilla y realiza trabajo mecánico <em>W = F · Δx</em>.
+          </div>
+        </div>
+
+        <!-- Panel de Resultados y Física en Vivo -->
+        <div class="bg-white dark:bg-lab-900 rounded-2xl p-5 shadow-md border border-slate-200 dark:border-slate-800 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
+                Cálculo Vectorial y Escalar en Tiempo Real
+              </h2>
+            </div>
+            <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <b>F</b> = I · (<b>L</b> × <b>B</b>)
+            </span>
+          </div>
+
+          <!-- Ecuación sustituida paso a paso -->
+          <div class="bg-slate-900 text-slate-100 rounded-xl p-4 font-mono text-xs sm:text-sm overflow-x-auto border border-slate-800 space-y-1.5">
+            <div class="text-slate-400 text-[11px]">// Sustitución directa de magnitudes:</div>
+            <div id="ecuacion-paso-1" class="text-cyan-300">
+              F = |I| · L · |B| · sen(θ)
+            </div>
+            <div id="ecuacion-paso-2" class="text-white font-semibold">
+              F = 5.0 A · 0.80 m · 1.00 T · sen(90°) = <span class="text-rose-400 text-base">4.00 N</span>
+            </div>
+          </div>
+
+          <!-- Tarjetas de métricas en vivo -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60">
+              <span class="text-[11px] font-semibold uppercase text-rose-700 dark:text-rose-400 block">Fuerza Magnética</span>
+              <span id="metric-fuerza" class="text-lg sm:text-xl font-extrabold font-mono text-rose-600 dark:text-rose-300">4.00 N</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60">
+              <span class="text-[11px] font-semibold uppercase text-amber-700 dark:text-amber-400 block">Dirección (Mano Der.)</span>
+              <span id="metric-direccion" class="text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-300 mt-1 block">Derecha (→)</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-900/60">
+              <span class="text-[11px] font-semibold uppercase text-cyan-700 dark:text-cyan-400 block">Desplazamiento Δx</span>
+              <span id="metric-desplazamiento" class="text-lg sm:text-xl font-extrabold font-mono text-cyan-700 dark:text-cyan-300">0.00 m</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60">
+              <span class="text-[11px] font-semibold uppercase text-emerald-700 dark:text-emerald-400 block">Trabajo (W = F·Δx)</span>
+              <span id="metric-trabajo" class="text-lg sm:text-xl font-extrabold font-mono text-emerald-700 dark:text-emerald-300">0.00 J</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA (5 cols): Panel de Controles Interactivos -->
+      <div class="lg:col-span-5 space-y-5">
+        <div class="bg-white dark:bg-lab-900 rounded-2xl p-5 sm:p-6 shadow-md border border-slate-200 dark:border-slate-800 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
+              Controles del Sistema Físico
+            </h2>
+            <span class="text-xs font-mono text-slate-400">SI (MKS)</span>
+          </div>
+
+          <!-- 1. Intensidad de Corriente I -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="input-I" class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Intensidad de corriente (<span class="font-mono text-amber-600 dark:text-amber-400">I</span>)
+              </label>
+              <span id="label-I" class="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono text-sm font-bold">
+                +5.0 A
+              </span>
+            </div>
+            <input id="input-I" type="range" min="-10" max="10" step="0.1" value="5.0" class="w-full accent-amber">
+            <div class="flex justify-between text-[11px] font-mono text-slate-400">
+              <span>-10.0 A (Inversa)</span>
+              <span>0.0 A</span>
+              <span>+10.0 A (Directa)</span>
+            </div>
+          </div>
+
+          <!-- 2. Inducción Magnética B -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="input-B" class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Inducción magnética (<span class="font-mono text-cyan-600 dark:text-cyan-400">B</span>)
+              </label>
+              <span id="label-B" class="px-2.5 py-0.5 rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-mono text-sm font-bold">
+                +1.00 T
+              </span>
+            </div>
+            <input id="input-B" type="range" min="-2" max="2" step="0.05" value="1.0" class="w-full">
+            <div class="flex justify-between text-[11px] font-mono text-slate-400">
+              <span>-2.00 T (Saliente •)</span>
+              <span>0.00 T</span>
+              <span>+2.00 T (Entrante ×)</span>
+            </div>
+          </div>
+
+          <!-- 3. Longitud del conductor L -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="input-L" class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Longitud efectiva (<span class="font-mono text-emerald-600 dark:text-emerald-400">L</span>)
+              </label>
+              <span id="label-L" class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono text-sm font-bold">
+                0.80 m
+              </span>
+            </div>
+            <input id="input-L" type="range" min="0.10" max="2.00" step="0.05" value="0.80" class="w-full accent-emerald">
+            <div class="flex justify-between text-[11px] font-mono text-slate-400">
+              <span>0.10 m</span>
+              <span>1.05 m</span>
+              <span>2.00 m</span>
+            </div>
+          </div>
+
+          <!-- 4. Ángulo θ -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label for="input-theta" class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                Ángulo entre <b>I</b> y <b>B</b> (<span class="font-mono text-indigo-600 dark:text-indigo-400">θ</span>)
+              </label>
+              <span id="label-theta" class="px-2.5 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-mono text-sm font-bold">
+                90° (sen θ = 1.00)
+              </span>
+            </div>
+            <input id="input-theta" type="range" min="0" max="180" step="1" value="90" class="w-full accent-indigo">
+            <div class="flex justify-between text-[11px] font-mono text-slate-400">
+              <span>0° (Paralelo)</span>
+              <span>90° (Ortogonal)</span>
+              <span>180° (Antiparalelo)</span>
+            </div>
+          </div>
+
+          <!-- Botones Rápidos de Acción -->
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button onclick="invertirCorriente()" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+              Invertir Corriente (I)
+            </button>
+            <button onclick="invertirCampo()" class="px-3.5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              Invertir Campo (B)
+            </button>
+            <button onclick="reiniciarValores()" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+              Reiniciar Valores y Posición del Conductor
+            </button>
+          </div>
+        </div>
+
+        <!-- Tarjeta Guía Rápida de Regla de la Mano Derecha -->
+        <div class="bg-gradient-to-br from-slate-900 to-lab-800 text-white rounded-2xl p-5 shadow-md border border-slate-800">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-cyan-400 mb-2.5 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"/></svg>
+            Regla de la Mano Derecha (Producto Cruz)
+          </h3>
+          <ol class="text-xs sm:text-sm text-slate-300 space-y-2 list-decimal list-inside leading-relaxed">
+            <li>Extiende los dedos de tu mano derecha apuntando en el sentido de la <strong class="text-amber-300">corriente convencional (I)</strong>.</li>
+            <li>Cúrvalos hacia la dirección del <strong class="text-cyan-300">campo magnético (B)</strong> (entrante × o saliente •).</li>
+            <li>Tu <strong class="text-rose-400">pulgar extendido</strong> señala automáticamente la dirección de la <strong class="text-rose-400">fuerza magnética (F<sub>m</sub>)</strong>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN INFERIOR: EXPLICACIÓN FÍSICA LISTA PARA EXPONER EN CLASE    -->
+    <!-- =================================================================== -->
+    <section id="fundamento-teorico" class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Fundamento Teórico para Exposición</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+            Física del Conductor en un Campo Magnético
+          </h2>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Tarjeta 1: Fuerza de Laplace -->
+        <article class="bg-white dark:bg-lab-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center font-mono font-bold text-sm">
+            01
+          </div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Fuerza de Laplace</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Cuando una corriente eléctrica <strong>I</strong> circula por un conductor rectilíneo de longitud <strong>L</strong> dentro de un campo magnético uniforme <strong>B</strong>, cada portador de carga móvil experimenta una fuerza de Lorentz. La suma macroscópica sobre la red metálica es:
+          </p>
+          <div class="bg-slate-100 dark:bg-lab-950 rounded-xl p-3 font-mono text-xs text-center text-slate-900 dark:text-cyan-300 border border-slate-200 dark:border-slate-800">
+            <b>F</b><sub>m</sub> = I · (<b>L</b> × <b>B</b>) &nbsp;⇒&nbsp; F<sub>m</sub> = I · L · B · sen(θ)
+          </div>
+        </article>
+
+        <!-- Tarjeta 2: Casos Límite -->
+        <article class="bg-white dark:bg-lab-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-mono font-bold text-sm">
+            02
+          </div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Casos Límite según el Ángulo θ</h3>
+          <ul class="text-sm text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <li>• <strong>θ = 90° (Perpendicular):</strong> sen(90°) = 1. La fuerza es <strong>máxima</strong> (F = I·L·B) y perpendicular tanto al conductor como al campo.</li>
+            <li>• <strong>θ = 0° o 180° (Paralelo / Antiparalelo):</strong> sen(0°) = 0. La fuerza magnética es <strong>nula</strong> (F = 0 N); el conductor permanece en reposo.</li>
+            <li>• <strong>0° &lt; θ &lt; 90° (Oblicuo):</strong> Solo la componente perpendicular del campo (B·sen θ) contribuye a la fuerza.</li>
+          </ul>
+        </article>
+
+        <!-- Tarjeta 3: Trabajo Realizado sobre Rieles -->
+        <article class="bg-white dark:bg-lab-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-mono font-bold text-sm">
+            03
+          </div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Trabajo Mecánico (W = F · Δx)</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Aunque la fuerza magnética no realiza trabajo sobre una carga aislada, en un <strong>conductor sobre rieles</strong> sí produce desplazamiento macroscópico <strong>Δx</strong>, realizando un trabajo mecánico útil:
+          </p>
+          <div class="bg-slate-100 dark:bg-lab-950 rounded-xl p-3 font-mono text-xs text-center text-slate-900 dark:text-emerald-300 border border-slate-200 dark:border-slate-800">
+            W = F<sub>m</sub> · Δx = (I · L · B · sen θ) · Δx
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Principio de operación de motores eléctricos, altavoces y lanzadores electromagnéticos (railguns).
+          </p>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Pie de Página -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-lab-900 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <span>Simulador Interactivo de Electromagnetismo • Fuerza de Laplace en Conductores</span>
+      <span class="font-mono">F = I · L · B · sen(θ)</span>
+    </div>
+  </footer>
+
+  <!-- Lógica de Simulación Física y Renderizado en Canvas 2D -->
+  <script>
+    // =========================================================================
+    // 1. ESTADO GLOBAL DEL SIMULADOR FÍSICO
+    // =========================================================================
+    const state = {
+      I: 5.0,           // Corriente en Amperios (-10 a +10)
+      B: 1.0,           // Campo magnético en Teslas (-2.0 a +2.0)
+      L: 0.80,          // Longitud del conductor en metros (0.10 a 2.00)
+      theta: 90,        // Ángulo entre I y B en grados (0 a 180)
+      modo: 'A',        // 'A' = Rieles y Desplazamiento | 'B' = Vectorial y Mano Derecha
+      pausado: false,
+
+      // Variables cinemáticas para Modo A (conductor sobre rieles horizontales)
+      posX: 0,          // Desplazamiento en metros respecto al centro (-1.5 m a +1.5 m)
+      velX: 0,          // Velocidad en m/s
+      masa: 0.10,       // Masa del conductor en kg (100 g)
+      faseCargas: 0,    // Fase de animación de los portadores de carga
+      ultimoTiempo: null
+    };
+
+    // Referencias DOM
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvas-container');
+
+    const inputI = document.getElementById('input-I');
+    const inputB = document.getElementById('input-B');
+    const inputL = document.getElementById('input-L');
+    const inputTheta = document.getElementById('input-theta');
+
+    // =========================================================================
+    // 2. GESTIÓN DE TEMA CLARO / OSCURO
+    // =========================================================================
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    themeToggleBtn.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // =========================================================================
+    // 3. CÁLCULOS FÍSICOS EN TIEMPO REAL
+    // =========================================================================
+    function calcularFisica() {
+      const rad = (state.theta * Math.PI) / 180;
+      const sinTheta = Math.sin(rad);
+      // Magnitud de la fuerza de Laplace: F = |I| * L * |B| * sin(theta)
+      const magnitudF = Math.abs(state.I) * state.L * Math.abs(state.B) * sinTheta;
+
+      // Signo direccional según Regla de la Mano Derecha:
+      // En Modo A (corriente hacia arriba +I en la pantalla, campo entrante +B [×]):
+      // v_corriente = (0, -1, 0), B = (0, 0, -1) -> L × B = (-1, 0, 0) o con convención estándar hacia la derecha (+1)
+      // Definimos convención clara y consistente en ambos modos:
+      // Si I > 0 y B > 0 (entrante ×) y sin(theta) > 0 => Fuerza hacia la DERECHA (+1)
+      const signo = Math.sign(state.I) * Math.sign(state.B) * (sinTheta > 0.001 ? 1 : 0);
+      const fuerzaConSigno = magnitudF * signo;
+
+      return {
+        rad,
+        sinTheta,
+        magnitudF,
+        signo,
+        fuerzaConSigno
+      };
+    }
+
+    function actualizarUI() {
+      const { sinTheta, magnitudF, signo } = calcularFisica();
+
+      // Etiquetas de los sliders
+      const signoIStr = state.I > 0 ? '+' : '';
+      const signoBStr = state.B > 0 ? '+' : '';
+      document.getElementById('label-I').textContent = `${signoIStr}${state.I.toFixed(1)} A`;
+      document.getElementById('label-B').textContent = `${signoBStr}${state.B.toFixed(2)} T`;
+      document.getElementById('label-L').textContent = `${state.L.toFixed(2)} m`;
+      document.getElementById('label-theta').textContent = `${state.theta}° (sen θ = ${sinTheta.toFixed(2)})`;
+
+      // HUD sobre el canvas
+      const hudCampo = document.getElementById('hud-campo');
+      if (Math.abs(state.B) < 0.01) {
+        hudCampo.textContent = 'B: Nulo (0.00 T)';
+      } else if (state.B > 0) {
+        hudCampo.textContent = 'B: Entrante al plano (×)';
+      } else {
+        hudCampo.textContent = 'B: Saliente del plano (•)';
+      }
+
+      // Ecuación sustituida en vivo
+      document.getElementById('ecuacion-paso-2').innerHTML =
+        `F = ${Math.abs(state.I).toFixed(1)} A · ${state.L.toFixed(2)} m · ${Math.abs(state.B).toFixed(2)} T · sen(${state.theta}°) = <span class="text-rose-400 text-base">${magnitudF.toFixed(2)} N</span>`;
+
+      // Métricas inferiores
+      document.getElementById('metric-fuerza').textContent = `${magnitudF.toFixed(2)} N`;
+
+      const dirEl = document.getElementById('metric-direccion');
+      if (magnitudF < 0.005) {
+        dirEl.textContent = 'Nula (0 N)';
+      } else if (state.modo === 'A') {
+        dirEl.textContent = signo > 0 ? 'Derecha (→)' : 'Izquierda (←)';
+      } else {
+        dirEl.textContent = signo > 0 ? 'Arriba / Derecha (↗)' : 'Abajo / Izquierda (↙)';
+      }
+
+      const deltaX = Math.abs(state.posX);
+      const trabajoW = magnitudF * deltaX;
+      document.getElementById('metric-desplazamiento').textContent = `${state.posX >= 0 ? '+' : ''}${state.posX.toFixed(2)} m`;
+      document.getElementById('metric-trabajo').textContent = `${trabajoW.toFixed(2)} J`;
+    }
+
+    // =========================================================================
+    // 4. EVENTOS DE CONTROLES Y PRESETS
+    // =========================================================================
+    inputI.addEventListener('input', (e) => {
+      state.I = parseFloat(e.target.value);
+      actualizarUI();
+    });
+    inputB.addEventListener('input', (e) => {
+      state.B = parseFloat(e.target.value);
+      actualizarUI();
+    });
+    inputL.addEventListener('input', (e) => {
+      state.L = parseFloat(e.target.value);
+      actualizarUI();
+    });
+    inputTheta.addEventListener('input', (e) => {
+      state.theta = parseInt(e.target.value, 10);
+      actualizarUI();
+    });
+
+    function sincronizarSliders() {
+      inputI.value = state.I;
+      inputB.value = state.B;
+      inputL.value = state.L;
+      inputTheta.value = state.theta;
+      actualizarUI();
+    }
+
+    function invertirCorriente() {
+      state.I = -state.I;
+      sincronizarSliders();
+    }
+
+    function invertirCampo() {
+      state.B = -state.B;
+      sincronizarSliders();
+    }
+
+    function reiniciarValores() {
+      state.I = 5.0;
+      state.B = 1.0;
+      state.L = 0.80;
+      state.theta = 90;
+      state.posX = 0;
+      state.velX = 0;
+      sincronizarSliders();
+    }
+
+    function aplicarPreset(tipo) {
+      state.posX = 0;
+      state.velX = 0;
+      if (tipo === 'maxima') {
+        state.I = 8.0;
+        state.B = 1.50;
+        state.L = 1.20;
+        state.theta = 90;
+      } else if (tipo === 'nula') {
+        state.I = 6.0;
+        state.B = 1.20;
+        state.L = 1.00;
+        state.theta = 0;
+      } else if (tipo === 'equilibrio') {
+        // m = 0.10 kg -> m*g = 0.98 N. Con I = 4.9 A, B = 0.20 T, L = 1.00 m -> F = 0.98 N
+        state.I = 4.9;
+        state.B = 0.20;
+        state.L = 1.00;
+        state.theta = 90;
+      } else if (tipo === 'inversa') {
+        state.I = -7.0;
+        state.B = 1.20;
+        state.L = 1.00;
+        state.theta = 90;
+      }
+      sincronizarSliders();
+    }
+
+    function cambiarModo(nuevoModo) {
+      state.modo = nuevoModo;
+      const btnA = document.getElementById('btn-modo-a');
+      const btnB = document.getElementById('btn-modo-b');
+      const hudModo = document.getElementById('hud-modo');
+      const desc = document.getElementById('modo-descripcion');
+
+      if (nuevoModo === 'A') {
+        btnA.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-cyan-600 text-white shadow transition';
+        btnB.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition';
+        hudModo.textContent = 'MODO A: RIELES CONDUCTORES';
+        desc.innerHTML = '<strong class="text-cyan-400">Vista de Rieles Horizontales:</strong> Una varilla conductora de masa <em>m</em> = 100 g descansa sobre dos rieles metálicos paralelos sin fricción dentro de un campo magnético uniforme. Al circular corriente, la fuerza magnética acelera la varilla y realiza trabajo mecánico <em>W = F · Δx</em>.';
+      } else {
+        btnB.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-cyan-600 text-white shadow transition';
+        btnA.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition';
+        hudModo.textContent = 'MODO B: DIAGRAMA VECTORIAL';
+        desc.innerHTML = '<strong class="text-cyan-400">Vista Vectorial y Regla de la Mano Derecha:</strong> Representación ortogonal de los vectores <strong>I</strong> (dirección de corriente), <strong>B</strong> (campo magnético con ángulo θ ajustable) y el producto vectorial resultante <strong>F<sub>m</sub> = I(L × B)</strong>.';
+      }
+      actualizarUI();
+    }
+
+    function togglePausa() {
+      state.pausado = !state.pausado;
+      const dot = document.getElementById('pausa-dot');
+      const txt = document.getElementById('pausa-texto');
+      if (state.pausado) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        txt.textContent = 'Pausado';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        txt.textContent = 'Simulación Activa';
+        state.ultimoTiempo = performance.now();
+      }
+    }
+
+    // =========================================================================
+    // 5. DIMENSIONAMIENTO RESPONSIVO DEL CANVAS
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    // =========================================================================
+    // 6. FUNCIONES AUXILIARES DE DIBUJO EN CANVAS 2D
+    // =========================================================================
+    function dibujarFlecha(x1, y1, x2, y2, color, grosor = 3, etiqueta = '') {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 4) return;
+
+      const ang = Math.atan2(dy, dx);
+      const headLen = Math.min(14, dist * 0.35);
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = grosor;
+      ctx.lineCap = 'round';
+
+      // Cuerpo de la flecha
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Punta de flecha
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(ang - Math.PI / 6), y2 - headLen * Math.sin(ang - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(ang + Math.PI / 6), y2 - headLen * Math.sin(ang + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+
+      // Etiqueta
+      if (etiqueta) {
+        ctx.font = 'bold 13px "JetBrains Mono", monospace';
+        const offsetX = Math.cos(ang + Math.PI / 2) * 16;
+        const offsetY = Math.sin(ang + Math.PI / 2) * 16;
+        ctx.fillText(etiqueta, x2 + offsetX - 10, y2 + offsetY + 4);
+      }
+      ctx.restore();
+    }
+
+    function dibujarCampoMagneticoFondo(w, h) {
+      // Cuadrícula sutil de laboratorio
+      ctx.save();
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+      ctx.lineWidth = 1;
+      const step = 36;
+      for (let x = 0; x < w; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      // Símbolos de campo magnético uniforme (× entrante o • saliente)
+      if (Math.abs(state.B) >= 0.02) {
+        const intensidadAlpha = Math.min(0.85, 0.2 + Math.abs(state.B) * 0.35);
+        ctx.strokeStyle = `rgba(34, 211, 238, ${intensidadAlpha})`;
+        ctx.fillStyle = `rgba(34, 211, 238, ${intensidadAlpha})`;
+        ctx.lineWidth = 1.6;
+
+        const espaciado = 52;
+        const margenX = 48;
+        const margenY = 58;
+
+        for (let x = margenX; x <= w - margenX; x += espaciado) {
+          for (let y = margenY; y <= h - margenY; y += espaciado) {
+            if (state.B > 0) {
+              // Cruz (×): campo entrante
+              const r = 5;
+              ctx.beginPath();
+              ctx.moveTo(x - r, y - r);
+              ctx.lineTo(x + r, y + r);
+              ctx.moveTo(x + r, y - r);
+              ctx.lineTo(x - r, y + r);
+              ctx.stroke();
+            } else {
+              // Punto dentro de círculo (•): campo saliente
+              ctx.beginPath();
+              ctx.arc(x, y, 7, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.arc(x, y, 2.3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 7. RENDERIZADO MODO A: RIELES HORIZONTALES Y DESPLAZAMIENTO FÍSICO
+    // =========================================================================
+    function renderizarModoA(w, h) {
+      dibujarCampoMagneticoFondo(w, h);
+
+      const centroX = w / 2;
+      const centroY = h / 2 + 12;
+
+      // Escala de longitud visual del conductor según L (0.10m a 2.00m -> 95px a 215px)
+      const altoRieles = 95 + (state.L / 2.0) * 115;
+      const ySup = centroY - altoRieles / 2;
+      const yInf = centroY + altoRieles / 2;
+      const rielX1 = 60;
+      const rielX2 = w - 60;
+
+      // Fuente de alimentación (batería) a la izquierda conectando los dos rieles
+      ctx.save();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(rielX1, ySup);
+      ctx.lineTo(36, ySup);
+      ctx.lineTo(36, centroY - 16);
+      ctx.moveTo(rielX1, yInf);
+      ctx.lineTo(36, yInf);
+      ctx.lineTo(36, centroY + 16);
+      ctx.stroke();
+
+      // Símbolo de fuente DC
+      ctx.strokeStyle = state.I >= 0 ? '#f59e0b' : '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(24, centroY - 16);
+      ctx.lineTo(48, centroY - 16);
+      ctx.moveTo(30, centroY - 6);
+      ctx.lineTo(42, centroY - 6);
+      ctx.moveTo(24, centroY + 6);
+      ctx.lineTo(48, centroY + 6);
+      ctx.moveTo(30, centroY + 16);
+      ctx.lineTo(42, centroY + 16);
+      ctx.stroke();
+
+      // Polaridad + / -
+      ctx.font = 'bold 12px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(state.I >= 0 ? '+' : '−', 16, centroY - 12);
+      ctx.fillText(state.I >= 0 ? '−' : '+', 16, centroY + 20);
+
+      // Rieles metálicos horizontales superior e inferior
+      const gradRiel = ctx.createLinearGradient(rielX1, 0, rielX2, 0);
+      gradRiel.addColorStop(0, '#475569');
+      gradRiel.addColorStop(0.5, '#94a3b8');
+      gradRiel.addColorStop(1, '#475569');
+      ctx.strokeStyle = gradRiel;
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(rielX1, ySup);
+      ctx.lineTo(rielX2, ySup);
+      ctx.moveTo(rielX1, yInf);
+      ctx.lineTo(rielX2, yInf);
+      ctx.stroke();
+
+      // Regla graduada inferior para visualizar Δx
+      const yRegla = yInf + 34;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rielX1 + 20, yRegla);
+      ctx.lineTo(rielX2 - 20, yRegla);
+      ctx.stroke();
+
+      const escalaPxPorMetro = (rielX2 - rielX1 - 80) / 3.0; // -1.5m a +1.5m
+      for (let m = -1.5; m <= 1.51; m += 0.5) {
+        const tickX = centroX + m * escalaPxPorMetro;
+        ctx.beginPath();
+        ctx.moveTo(tickX, yRegla - 5);
+        ctx.lineTo(tickX, yRegla + 5);
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${m.toFixed(1)}m`, tickX, yRegla + 17);
+      }
+
+      // Posición horizontal del conductor móvil en píxeles
+      const condX = centroX + state.posX * escalaPxPorMetro;
+
+      // Marcador de posición inicial x = 0
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+      ctx.beginPath();
+      ctx.moveTo(centroX, ySup - 14);
+      ctx.lineTo(centroX, yInf + 14);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Varilla conductora móvil (inclinada ligeramente si theta != 90 para dar feedback visual)
+      const tiltOffset = Math.cos((state.theta * Math.PI) / 180) * 32;
+      const xTop = condX + tiltOffset;
+      const xBot = condX - tiltOffset;
+
+      // Sombra y cuerpo metálico del conductor
+      ctx.shadowColor = 'rgba(245, 158, 11, 0.25)';
+      ctx.shadowBlur = 12;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(xBot, yInf + 6);
+      ctx.lineTo(xTop, ySup - 6);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Núcleo de cobre del conductor
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(xBot, yInf + 4);
+      ctx.lineTo(xTop, ySup - 4);
+      ctx.stroke();
+
+      // Contactos deslizantes sobre los rieles
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(xTop, ySup, 5, 0, Math.PI * 2);
+      ctx.arc(xBot, yInf, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Animación de portadores de corriente convencional dentro del conductor
+      if (Math.abs(state.I) >= 0.05) {
+        const numParticulas = 6;
+        ctx.fillStyle = '#fef08a';
+        for (let i = 0; i < numParticulas; i++) {
+          let t = ((i / numParticulas) + state.faseCargas) % 1;
+          if (t < 0) t += 1;
+          // t = 0 en yInf, t = 1 en yTop (si I > 0 sube)
+          const px = xBot + (xTop - xBot) * t;
+          const py = yInf + (ySup - yInf) * t;
+          ctx.beginPath();
+          ctx.arc(px, py, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Flecha indicadora de corriente I paralela al conductor
+        const midX = (xTop + xBot) / 2;
+        const midY = (ySup + yInf) / 2;
+        const dirY = state.I > 0 ? -1 : 1;
+        const dirX = state.I > 0 ? (xTop - xBot) : (xBot - xTop);
+        const norm = Math.hypot(dirX, ySup - yInf) || 1;
+        const ux = dirX / norm;
+        const uy = (dirY * Math.abs(ySup - yInf)) / norm;
+        dibujarFlecha(midX - 18, midY - uy * 26, midX - 18 + ux * 52, midY + uy * 26, '#fbbf24', 2.5, 'I');
+      }
+
+      // Vector Fuerza Magnética resultante Fm (horizontal)
+      const { magnitudF, signo } = calcularFisica();
+      if (magnitudF >= 0.01) {
+        const largoFlecha = Math.min(130, 26 + magnitudF * 7.5);
+        const xFinF = condX + signo * largoFlecha;
+        dibujarFlecha(condX, centroY, xFinF, centroY, '#f43f5e', 4, `Fm = ${magnitudF.toFixed(2)} N`);
+      }
+
+      // Cota de longitud L
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`L = ${state.L.toFixed(2)} m`, xTop + 14, ySup + 14);
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 8. RENDERIZADO MODO B: DIAGRAMA VECTORIAL Y REGLA DE LA MANO DERECHA
+    // =========================================================================
+    function renderizarModoB(w, h) {
+      dibujarCampoMagneticoFondo(w, h);
+
+      const cx = w / 2;
+      const cy = h / 2 + 10;
+
+      ctx.save();
+
+      // Ejes de referencia cartesianos suaves
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(40, cy);
+      ctx.lineTo(w - 40, cy);
+      ctx.moveTo(cx, 45);
+      ctx.lineTo(cx, h - 35);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Conductor horizontal en el centro del plano
+      const mitadL = 65 + (state.L / 2.0) * 95;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - mitadL, cy);
+      ctx.lineTo(cx + mitadL, cy);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(cx - mitadL, cy);
+      ctx.lineTo(cx + mitadL, cy);
+      ctx.stroke();
+
+      // Cargas animadas dentro del conductor
+      if (Math.abs(state.I) >= 0.05) {
+        const n = 7;
+        ctx.fillStyle = '#fef08a';
+        for (let i = 0; i < n; i++) {
+          let t = ((i / n) + state.faseCargas) % 1;
+          if (t < 0) t += 1;
+          const px = (cx - mitadL) + (2 * mitadL) * t;
+          ctx.beginPath();
+          ctx.arc(px, cy, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Vector Corriente I (sobre el eje horizontal)
+      if (Math.abs(state.I) >= 0.05) {
+        const dirI = state.I > 0 ? 1 : -1;
+        const lenI = 55 + Math.abs(state.I) * 7.5;
+        dibujarFlecha(cx, cy - 22, cx + dirI * lenI, cy - 22, '#fbbf24', 3.5, `I (${state.I.toFixed(1)} A)`);
+      }
+
+      // Vector Campo Magnético B formando ángulo θ respecto a +I
+      if (Math.abs(state.B) >= 0.02) {
+        const dirI = state.I >= 0 ? 1 : -1;
+        const rad = (state.theta * Math.PI) / 180;
+        const lenB = 55 + Math.abs(state.B) * 45;
+        // Proyección en el plano para visualizar el ángulo θ
+        const bx = cx + dirI * Math.cos(rad) * lenB;
+        const by = cy - Math.sin(rad) * lenB * (state.B > 0 ? 1 : -1);
+
+        dibujarFlecha(cx, cy, bx, by, '#22d3ee', 3.5, `B (${state.B.toFixed(2)} T)`);
+
+        // Arco indicador del ángulo θ
+        ctx.strokeStyle = 'rgba(129, 140, 248, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const radioArco = 38;
+        if (dirI > 0) {
+          if (state.B > 0) {
+            ctx.arc(cx, cy, radioArco, -rad, 0);
+          } else {
+            ctx.arc(cx, cy, radioArco, 0, rad);
+          }
+        } else {
+          if (state.B > 0) {
+            ctx.arc(cx, cy, radioArco, Math.PI, Math.PI + rad);
+          } else {
+            ctx.arc(cx, cy, radioArco, Math.PI - rad, Math.PI);
+          }
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#a5b4fc';
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        ctx.fillText(`θ = ${state.theta}°`, cx + dirI * 46, cy - (state.B > 0 ? 14 : -22));
+      }
+
+      // Vector Fuerza Magnética resultante Fm (ortogonal)
+      const { magnitudF, signo } = calcularFisica();
+      if (magnitudF >= 0.01) {
+        const lenF = Math.min(135, 35 + magnitudF * 7.5);
+        const fy = cy - signo * lenF;
+        dibujarFlecha(cx, cy, cx, fy, '#f43f5e', 4.5, `Fm = ${magnitudF.toFixed(2)} N`);
+      }
+
+      // Recuadro resumen vectorial en esquina inferior izquierda
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.9)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(14, h - 54, 245, 40, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Producto cruz: |L × B| = ${(state.L * Math.abs(state.B) * Math.sin((state.theta * Math.PI) / 180)).toFixed(3)} T·m`, 24, h - 30);
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 9. BUCLE PRINCIPAL DE ANIMACIÓN (60 FPS)
+    // =========================================================================
+    function animar(timestamp) {
+      if (!state.ultimoTiempo) state.ultimoTiempo = timestamp;
+      const dt = Math.min(0.05, (timestamp - state.ultimoTiempo) / 1000);
+      state.ultimoTiempo = timestamp;
+
+      if (!state.pausado) {
+        // Actualizar flujo de portadores de carga proporcional a I
+        state.faseCargas += state.I * 0.14 * dt;
+
+        // Dinámica física en Modo A (F = m * a sobre rieles con amortiguamiento suave)
+        if (state.modo === 'A') {
+          const { fuerzaConSigno } = calcularFisica();
+          const aceleracion = fuerzaConSigno / state.masa; // a = F / m
+
+          // Amortiguamiento viscoso ligero para estabilizar visualmente dentro de los rieles
+          const amortiguamiento = 2.4;
+          state.velX += (aceleracion * 0.25 - amortiguamiento * state.velX) * dt;
+          state.posX += state.velX * dt;
+
+          // Límites físicos de los rieles (-1.45 m a +1.45 m)
+          if (state.posX > 1.45) {
+            state.posX = 1.45;
+            state.velX = 0;
+          } else if (state.posX < -1.45) {
+            state.posX = -1.45;
+            state.velX = 0;
+          }
+          actualizarUI();
+        }
+      }
+
+      const rect = container.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      if (state.modo === 'A') {
+        renderizarModoA(rect.width, rect.height);
+      } else {
+        renderizarModoB(rect.width, rect.height);
+      }
+
+      requestAnimationFrame(animar);
+    }
+
+    // Inicialización al cargar la ventana
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      actualizarUI();
+      requestAnimationFrame(animar);
+    });
+  </script>
+</body>
+</html>
